@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BNU Histology Practical Exam — OSPE Spotter Simulator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-alt: #F1F5F9;
+      --text: #0F172A;
+      --text-muted: #475569;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --accent: #0891B2;
+      --accent-dark: #0E7490;
+      --accent-soft: #ECFEFF;
+      --accent-border: #A5F3FC;
+      --ok: #059669;
+      --ok-soft: #ECFDF5;
+      --ok-border: #A7F3D0;
+      --warn: #D97706;
+      --warn-soft: #FFFBEB;
+      --warn-border: #FDE68A;
+      --err: #DC2626;
+      --err-soft: #FEF2F2;
+      --err-border: #FECACA;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.dark-lab {
+      --bg: #0B1120;
+      --surface: #111827;
+      --surface-alt: #1E293B;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --border: #1E293B;
+      --border-strong: #334155;
+      --accent: #22D3EE;
+      --accent-dark: #06B6D4;
+      --accent-soft: rgba(34, 211, 238, 0.12);
+      --accent-border: rgba(34, 211, 238, 0.3);
+      --ok: #34D399;
+      --ok-soft: rgba(16, 185, 129, 0.12);
+      --ok-border: rgba(16, 185, 129, 0.32);
+      --warn: #FBBF24;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --warn-border: rgba(245, 158, 11, 0.32);
+      --err: #F87171;
+      --err-soft: rgba(239, 68, 68, 0.12);
+      --err-border: rgba(239, 68, 68, 0.32);
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .hidden { display: none !important; }
+    .mono { font-family: var(--font-mono); }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-dark);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    button:hover:not(:disabled) {
+      background: var(--surface-alt);
+      border-color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--accent-dark);
+      color: #FFFFFF;
+      border-color: var(--accent-dark);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .btn-secondary-accent {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent-border);
+    }
+    body.dark-lab .btn-secondary-accent {
+      color: var(--accent);
+    }
+    .btn-secondary-accent:hover:not(:disabled) {
+      background: var(--accent-dark);
+      color: #FFFFFF;
+      border-color: var(--accent-dark);
+    }
+    .btn-lg {
+      padding: 13px 22px;
+      font-size: 15px;
+      width: 100%;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .btn-danger {
+      color: var(--err);
+      border-color: var(--err-border);
+      background: var(--err-soft);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: var(--err);
+      color: #FFFFFF;
+      border-color: var(--err);
+    }
+    .btn-active {
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-color: var(--accent);
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 8px 0;
+    }
+
+    /* Landing Screen */
+    .start-grid {
+      max-width: 920px;
+      margin: 12px auto 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius);
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--surface-alt);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .dropzone-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .status-banner {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+    .status-banner.ok {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+    .status-banner.warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+    }
+    .status-banner.err {
+      background: var(--err-soft);
+      border-color: var(--err-border);
+      color: var(--err);
+    }
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .unit-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .unit-check input { accent-color: var(--accent-dark); margin: 0; }
+    .settings-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-alt);
+    }
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      font-size: 12.5px;
+    }
+    .segmented button.active {
+      background: var(--accent-dark);
+      color: #FFFFFF;
+    }
+
+    /* Exam Split Layout */
+    .exam-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    .viewer-card {
+      padding: 12px;
+    }
+    .viewer-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .slider-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .slider-label input[type="range"] {
+      width: 90px;
+      accent-color: var(--accent-dark);
+    }
+    .viewport {
+      position: relative;
+      width: 100%;
+      height: 62vh;
+      min-height: 360px;
+      max-height: 760px;
+      background: #0F172A;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .viewport.grabbing { cursor: grabbing; }
+    .viewport.drawing { cursor: crosshair; }
+    .viewport-inner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: center center;
+    }
+    .viewport canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .draw-preview {
+      position: absolute;
+      border: 2px dashed #22D3EE;
+      background: rgba(15, 23, 42, 0.55);
+      pointer-events: none;
+    }
+    .viewer-note {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Right OSPE Panel */
+    .station-card {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .station-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+    .badge-accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent-dark); }
+    .badge-ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+    .badge-err { background: var(--err-soft); border-color: var(--err-border); color: var(--err); }
+
+    .timer-block {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .timer-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .timer-digits {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent-dark);
+      line-height: 1;
+    }
+    .timer-digits.warn { color: var(--warn); }
+    .timer-digits.danger { color: var(--err); animation: pulseRed 1s infinite; }
+    @keyframes pulseRed {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent-dark);
+      width: 100%;
+      transition: width 0.25s linear, background-color 0.25s;
+    }
+    .prompt-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+    textarea.answer-box {
+      width: 100%;
+      min-height: 104px;
+      padding: 11px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+      outline: none;
+    }
+    textarea.answer-box:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .feedback-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .feedback-box.correct { background: var(--ok-soft); border-color: var(--ok-border); }
+    .feedback-box.partial { background: var(--warn-soft); border-color: var(--warn-border); }
+    .feedback-box.incorrect { background: var(--err-soft); border-color: var(--err-border); }
+
+    /* Results Screen */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin: 14px 0 18px 0;
+    }
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .review-card {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 16px;
+      padding: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      page-break-inside: avoid;
+    }
+    .review-thumb {
+      background: #0F172A;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      cursor: zoom-in;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .review-thumb canvas {
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    /* Lightbox */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+    .lightbox-panel {
+      background: #0B1120;
+      border: 1px solid #334155;
+      border-radius: var(--radius);
+      width: min(96vw, 1100px);
+      max-height: 92vh;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lightbox-panel canvas {
+      width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      background: #000;
+      border-radius: 6px;
+    }
+
+    @media (max-width: 960px) {
+      .exam-layout { grid-template-columns: 1fr; }
+      .viewport { height: 48vh; min-height: 300px; }
+      .review-card { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page { size: landscape; margin: 10mm; }
+      body { background: #FFFFFF !important; color: #0F172A !important; }
+      .topbar, .no-print, #screen-start, #screen-exam, .modal-backdrop { display: none !important; }
+      .container { max-width: 100%; padding: 0; }
+      .card, .review-card { box-shadow: none !important; border: 1px solid #CBD5E1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">BNU</div>
+      <div>
+        <div class="brand-title">BNU Histology Practical Exam</div>
+        <div class="brand-sub">OSPE Spotter Simulator — Final Practical Revision (78 Exam Slides)</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="btn-dark-mode" type="button">Dark Lab Mode</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== START / LANDING SCREEN ==================== -->
+    <section id="screen-start">
+      <div class="start-grid">
+        <div class="card">
+          <p class="section-label">Step 1 — Load Your Real PDF (Required)</p>
+          <label for="pdf-input" id="dropzone" class="dropzone" style="display:block;">
+            <div class="dropzone-title">Load Your PDF (practical revision histo.pdf)</div>
+            <div class="dropzone-sub">
+              Drag &amp; drop here or click to browse. 100% local in your browser — your file is never uploaded.
+              Once loaded, it stays in memory across unlimited 15-question retakes.
+            </div>
+          </label>
+          <input id="pdf-input" type="file" accept="application/pdf" class="hidden" />
+          <div id="pdf-status" class="status-banner hidden"></div>
+          <div id="cdn-error" class="status-banner err hidden"></div>
+        </div>
+
+        <div class="card">
+          <p class="section-label">Step 2 — Exam Settings</p>
+          <div class="settings-row">
+            <div>
+              <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">Mode</div>
+              <div class="segmented" id="mode-toggle">
+                <button type="button" class="active" data-mode="exam">Exam Mode (Results at End)</button>
+                <button type="button" data-mode="practice">Practice Mode (Instant Reveal After Each)</button>
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:12.5px;font-weight:700;">Timer</div>
+              <div class="mono" style="font-size:13px;color:var(--text-muted);">3:00 per question (15 × 3 min max)</div>
+            </div>
+          </div>
+
+          <div style="margin-top:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+              <div style="font-size:12.5px;font-weight:700;">Units Included (<span id="selected-count-text" class="mono">78</span> slides selected)</div>
+              <div style="display:flex;gap:6px;">
+                <button id="btn-select-all-units" class="btn-sm" type="button">Select All</button>
+                <button id="btn-clear-units" class="btn-sm" type="button">Clear</button>
+              </div>
+            </div>
+            <div id="unit-grid" class="unit-grid"></div>
+          </div>
+
+          <div style="margin-top:18px;">
+            <button id="btn-start" class="btn-primary btn-lg" type="button" disabled>
+              Start Exam (15 Random Slides)
+            </button>
+            <button id="btn-start-full" class="btn-secondary-accent btn-lg" type="button" style="margin-top:10px;" disabled>Start Full PDF Exam (All 78 Slides)</button>
+            <div id="pool-info" class="mono" style="font-size:12px;color:var(--text-muted);margin-top:8px;text-align:center;">
+              Load practical revision histo.pdf to enable the exam.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACTIVE EXAM SCREEN ==================== -->
+    <section id="screen-exam" class="hidden">
+      <div class="exam-layout">
+        <!-- Left: Real PDF Slide Viewport -->
+        <div class="card viewer-card">
+          <div class="viewer-toolbar">
+            <div class="toolbar-group" id="mask-mode-group">
+              <button type="button" class="btn-sm btn-active" data-mask="redact">Auto-Redact Labels</button>
+              <button type="button" class="btn-sm" data-mask="caption">Caption Bar Only</button>
+              <button type="button" class="btn-sm" data-mask="raw">Original Slide</button>
+            </div>
+            <div class="toolbar-group">
+              <label class="slider-label">
+                Caption Mask
+                <input id="caption-slider" type="range" min="0" max="28" value="16" />
+                <span id="caption-val" class="mono">16%</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="viewer-toolbar" style="padding-top:0;">
+            <div class="toolbar-group">
+              <button id="btn-zoom-out" class="btn-sm" type="button">−</button>
+              <span id="zoom-label" class="mono" style="font-size:12px;min-width:44px;text-align:center;">100%</span>
+              <button id="btn-zoom-in" class="btn-sm" type="button">+</button>
+              <button id="btn-zoom-reset" class="btn-sm" type="button">Reset View</button>
+            </div>
+            <div class="toolbar-group">
+              <button id="btn-manual-mask" class="btn-sm" type="button">Add Manual Mask Box</button>
+              <button id="btn-clear-masks" class="btn-sm" type="button">Clear Manual Masks</button>
+            </div>
+          </div>
+
+          <div id="viewport" class="viewport">
+            <div id="viewport-inner" class="viewport-inner">
+              <canvas id="slide-canvas"></canvas>
+            </div>
+            <div id="draw-preview" class="draw-preview hidden"></div>
+          </div>
+
+          <div class="viewer-note">
+            <span>Tip: Scroll to zoom, drag to pan when zoomed in. Text baked into raster images can be covered with Manual Mask Box.</span>
+            <span id="viewer-page-info" class="mono"></span>
+          </div>
+        </div>
+
+        <!-- Right: OSPE Station Panel -->
+        <aside class="card station-card">
+          <div class="station-head">
+            <span id="q-progress" class="mono" style="font-weight:700;font-size:14px;">Question 1 / 15</span>
+            <span id="q-unit-badge" class="badge badge-accent">Cytology</span>
+          </div>
+
+          <div class="timer-block">
+            <div class="timer-row">
+              <span style="font-size:12px;font-weight:600;color:var(--text-muted);">Station Timer</span>
+              <span id="timer-digits" class="timer-digits">03:00</span>
+            </div>
+            <div class="bar-track">
+              <div id="timer-bar" class="bar-fill"></div>
+            </div>
+          </div>
+
+          <p id="q-prompt" class="prompt-text"></p>
+
+          <div>
+            <label for="answer-input" style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">
+              Your Answer (Enter submits, Shift+Enter for new line)
+            </label>
+            <textarea
+              id="answer-input"
+              class="answer-box"
+              autocomplete="off"
+              autocorrect="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Type microscopy type, structure(s), stain, or plane of section..."
+            ></textarea>
+          </div>
+
+          <div id="submit-row" style="display:flex;gap:8px;">
+            <button id="btn-submit" class="btn-primary" style="flex:1;" type="button">Submit &amp; Next</button>
+            <button id="btn-skip" type="button">Skip</button>
+          </div>
+
+          <div id="practice-feedback" class="feedback-box hidden"></div>
+          <button id="btn-next" class="btn-primary hidden" type="button">Next Question</button>
+
+          <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;align-items:center;">
+            <span id="pool-badge" class="mono" style="font-size:11.5px;color:var(--text-muted);"></span>
+            <button id="btn-end-exam" class="btn-danger btn-sm" type="button">End Exam Early</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== RESULTS & REVISION REPORT ==================== -->
+    <section id="screen-results" class="hidden">
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:12px;">
+          <div>
+            <p class="section-label">End-of-Exam Results &amp; Revision Report</p>
+            <h2 style="margin:0;font-size:24px;">Score: <span id="res-score" class="mono">0 / 15</span> (<span id="res-pct" class="mono">0%</span>)</h2>
+            <div style="margin-top:6px;">
+              <span id="res-grade" class="badge badge-accent">Grade</span>
+            </div>
+          </div>
+          <div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button id="btn-retake" class="btn-primary" type="button">Retake Exam (15 New Slides)</button>
+            <button id="btn-filter-missed" type="button">Review Missed Only</button>
+            <button id="btn-print" type="button">Print / Save Report</button>
+            <button id="btn-home" type="button">Change Settings / Home</button>
+          </div>
+        </div>
+
+        <div class="summary-grid">
+          <div class="stat-card"><div id="stat-correct" class="stat-val" style="color:var(--ok);">0</div><div class="stat-lbl">Correct</div></div>
+          <div class="stat-card"><div id="stat-partial" class="stat-val" style="color:var(--warn);">0</div><div class="stat-lbl">Partial</div></div>
+          <div class="stat-card"><div id="stat-incorrect" class="stat-val" style="color:var(--err);">0</div><div class="stat-lbl">Incorrect</div></div>
+          <div class="stat-card"><div id="stat-time" class="stat-val">00:00</div><div class="stat-lbl">Total Time</div></div>
+          <div class="stat-card"><div id="stat-avg" class="stat-val">00:00</div><div class="stat-lbl">Avg / Question</div></div>
+          <div class="stat-card"><div id="stat-typos" class="stat-val" style="color:var(--accent-dark);">0</div><div class="stat-lbl">Typo Corrections</div></div>
+        </div>
+      </div>
+
+      <div id="review-list"></div>
+    </section>
+  </main>
+
+  <!-- Lightbox Modal for Unmasked Review Slides -->
+  <div id="lightbox" class="modal-backdrop hidden">
+    <div class="lightbox-panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;color:#F1F5F9;font-size:13px;font-weight:600;">
+        <span id="lightbox-title">Slide Preview</span>
+        <button id="btn-close-lightbox" class="btn-sm" type="button">Close (Esc)</button>
+      </div>
+      <canvas id="lightbox-canvas"></canvas>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. EXACT 78 EXAM SLIDES (1-BASED PDF PAGE NUMBERS)
+       Explicitly skips non-exam pages: 1, 2, 26, 27, 28, 29, 42, 56, 60, 69, 73, 84, 91
+    ========================================================================= */
+    const UNITS = [
+      { key: "Cytology", count: 23 },
+      { key: "Epithelial Tissue", count: 12 },
+      { key: "Connective Tissue", count: 13 },
+      { key: "Cartilage", count: 3 },
+      { key: "Bone", count: 8 },
+      { key: "Blood", count: 13 },
+      { key: "Muscular Tissue", count: 6 }
+    ];
+
+    const SLIDES = [
+      // --- CYTOLOGY (23 slides: pages 3–25) ---
+      { page:3, unit:"Cytology", prompt:"Identify the microscopy type and the main structures shown.", answer:"TEM of two adjacent cell membranes",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em","electron micrograph"] },
+          { label:"cell membrane", weight:0.8, terms:["cell membrane","plasma membrane","plasmalemma","two adjacent membranes","adjacent cell membranes","trilaminar","unit membrane"] },
+          { label:"intercellular space", weight:0, bonus:true, terms:["intercellular space"] }
+        ],
+        features:"Tri-laminar appearance: 2 electron-dense layers with 1 electron-lucent layer in between, separated by intercellular space." },
+      { page:4, unit:"Cytology", prompt:"Identify the microscopy type and the two main organelles visible.", answer:"TEM of mitochondria and rough endoplasmic reticulum (rER)",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"mitochondria", weight:0.4, terms:["mitochondria","mitochondrion"] },
+          { label:"rER", weight:0.4, terms:["rough endoplasmic reticulum","rer","granular er","ergastoplasm"] }
+        ],
+        features:"Oval organelle with inner & outer membranes and cristae beside parallel stacks studded with attached ribosomes." },
+      { page:5, unit:"Cytology", prompt:"Identify the microscopy type and the three main structures shown.", answer:"TEM of mitochondria, rough endoplasmic reticulum (rER), and free ribosomes",
+        criteria:[
+          { label:"TEM", weight:0.16, terms:["tem","transmission electron","em"] },
+          { label:"mitochondria", weight:0.28, terms:["mitochondria","mitochondrion"] },
+          { label:"rER", weight:0.28, terms:["rough endoplasmic reticulum","rer","granular er"] },
+          { label:"free ribosomes", weight:0.28, terms:["free ribosomes","ribosomes","ribosome"] }
+        ],
+        features:"Mitochondria alongside rER cisternae and scattered dot-like free ribosomes in the cytosol." },
+      { page:6, unit:"Cytology", prompt:"Identify the microscopy type and the organelle shown.", answer:"TEM of rough endoplasmic reticulum (rER) with attached ribosomes",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"rER", weight:0.8, terms:["rough endoplasmic reticulum","rer","granular er"] },
+          { label:"attached ribosomes", weight:0, bonus:true, terms:["attached ribosomes","ribosomes"] }
+        ],
+        features:"Parallel flattened cisternae studded on their outer surface with electron-dense attached ribosomes." },
+      { page:7, unit:"Cytology", prompt:"Identify the microscopy type and the organelle shown.", answer:"TEM of smooth endoplasmic reticulum (sER)",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"sER", weight:0.8, terms:["smooth endoplasmic reticulum","ser","agranular er"] }
+        ],
+        features:"Anastomosing network of smooth-walled tubules and vesicles lacking attached ribosomes." },
+      { page:8, unit:"Cytology", prompt:"Identify the microscopy type and the organelle shown (note its faces and vesicles).", answer:"TEM of Golgi apparatus",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"Golgi apparatus", weight:0.8, terms:["golgi apparatus","golgi body","golgi complex","golgi"] }
+        ],
+        features:"Flattened parallel curved stacks with convex cis (immature) face, concave trans (mature) face, microvesicles, and macrovesicles." },
+      { page:9, unit:"Cytology", prompt:"Identify the microscopy type and the two main organelles shown.", answer:"TEM of Golgi apparatus and mitochondria",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"Golgi apparatus", weight:0.4, terms:["golgi apparatus","golgi body","golgi complex","golgi"] },
+          { label:"mitochondria", weight:0.4, terms:["mitochondria","mitochondrion"] }
+        ],
+        features:"Curved flattened Golgi stacks flanked by rounded/oval mitochondria with cristae (and scattered polysomes)." },
+      { page:10, unit:"Cytology", prompt:"Identify the microscopy type and the two main organelles shown.", answer:"TEM of primary lysosomes and mitochondria",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"primary lysosomes", weight:0.4, terms:["primary lysosomes","primary lysosome","1ry lysosomes","lysosomes","lysosome"] },
+          { label:"mitochondria", weight:0.4, terms:["mitochondria","mitochondrion"] }
+        ],
+        features:"Homogeneous, uniformly electron-dense rounded membrane-bound primary lysosomes adjacent to mitochondria with transverse cristae." },
+      { page:11, unit:"Cytology", prompt:"Identify the microscopy type and the three labeled structures (A, B, and C).", answer:"TEM of secondary lysosomes (A), primary lysosomes (B), and mitochondria (C)",
+        criteria:[
+          { label:"TEM", weight:0.16, terms:["tem","transmission electron","em"] },
+          { label:"secondary lysosomes", weight:0.28, terms:["secondary lysosomes","secondary lysosome","2ry lysosomes","heterolysosome"] },
+          { label:"primary lysosomes", weight:0.28, terms:["primary lysosomes","primary lysosome","1ry lysosomes"] },
+          { label:"mitochondria", weight:0.28, terms:["mitochondria","mitochondrion"] }
+        ],
+        features:"A: Secondary lysosomes (heterogeneous dense contents); B: Primary lysosomes (homogeneous electron-dense); C: Mitochondria." },
+      { page:12, unit:"Cytology", prompt:"Identify the microscopy type and the structures highlighted by the arrow.", answer:"TEM of polysomes",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"polysomes", weight:0.8, terms:["polysomes","polyribosomes","polysome","rosette ribosomes"] }
+        ],
+        features:"Clusters/rosettes of free ribosomes linked along a strand of mRNA synthesizing cytoplasmic proteins." },
+      { page:13, unit:"Cytology", prompt:"Identify the microscopy type, organelle, and plane of section.", answer:"TEM of microtubules (T/S)",
+        criteria:[
+          { label:"TEM", weight:0.15, terms:["tem","transmission electron","em"] },
+          { label:"microtubules", weight:0.6, terms:["microtubules","microtubule"] },
+          { label:"T/S", weight:0.25, terms:["ts","transverse section","cross section","transverse"] }
+        ],
+        features:"Small hollow circles formed of 13 protofilaments in transverse section." },
+      { page:14, unit:"Cytology", prompt:"Identify the microscopy type, organelle, and plane of section.", answer:"TEM of microtubules (L/S)",
+        criteria:[
+          { label:"TEM", weight:0.15, terms:["tem","transmission electron","em"] },
+          { label:"microtubules", weight:0.6, terms:["microtubules","microtubule"] },
+          { label:"L/S", weight:0.25, terms:["ls","longitudinal section","longitudinal"] }
+        ],
+        features:"Long, slender, non-branched hollow tubules of uniform diameter and variable length." },
+      { page:15, unit:"Cytology", prompt:"Identify the microscopy type and the exact structure shown.", answer:"TEM of shaft of cilia",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"shaft of cilia", weight:0.8, terms:["shaft of cilia","cilia","cilium","axoneme","flagella"] }
+        ],
+        features:"9+2 arrangement: 9 peripheral microtubule doublets surrounding 2 central single microtubules." },
+      { page:16, unit:"Cytology", prompt:"Identify the microscopy type and the surface projections shown.", answer:"SEM of cilia",
+        criteria:[
+          { label:"SEM", weight:0.25, terms:["sem","scanning electron"] },
+          { label:"cilia", weight:0.75, terms:["cilia","cilium"] }
+        ],
+        features:"Long, motile, hair-like apical projections covering the epithelial cell surface." },
+      { page:17, unit:"Cytology", prompt:"Identify the microscopy type, structure, and plane of section.", answer:"TEM of multiple shafts of cilia (T/S)",
+        criteria:[
+          { label:"TEM", weight:0.15, terms:["tem","transmission electron","em"] },
+          { label:"cilia", weight:0.6, terms:["cilia","shafts of cilia","multiple shafts of cilia","cilium"] },
+          { label:"T/S", weight:0.25, terms:["ts","transverse section","cross section","transverse"] }
+        ],
+        features:"Grouped cross-sections of ciliary shafts each exhibiting the 9+2 microtubule doublet axoneme." },
+      { page:18, unit:"Cytology", prompt:"Identify the microscopy type and the two different surface specializations shown.", answer:"SEM of microvilli and cilia",
+        criteria:[
+          { label:"SEM", weight:0.2, terms:["sem","scanning electron"] },
+          { label:"microvilli", weight:0.4, terms:["microvilli","microvillus","brush border"] },
+          { label:"cilia", weight:0.4, terms:["cilia","cilium"] }
+        ],
+        features:"Tall tufts of long hair-like cilia contrasted against dense carpets of shorter, uniform microvilli." },
+      { page:19, unit:"Cytology", prompt:"Identify the microscopy type and the exact structure shown.", answer:"TEM of shaft of centriole",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"centriole", weight:0.8, terms:["centriole","shaft of centriole","centeriole","basal body"] }
+        ],
+        features:"9+0 cartwheel arrangement: 9 peripheral triplets of microtubules with no central microtubules." },
+      { page:20, unit:"Cytology", prompt:"Identify the microscopy type and the cytoskeletal structures shown.", answer:"TEM of bundles of actin filaments",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"actin filaments", weight:0.8, terms:["actin filaments","bundles of actin filaments","microfilaments","actin"] }
+        ],
+        features:"Dense curved parallel bundles of thin filamentous actin microfilaments." },
+      { page:21, unit:"Cytology", prompt:"Identify the microscopy type and the cytoplasmic inclusions shown.", answer:"TEM of lipid droplets",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"lipid droplets", weight:0.8, terms:["lipid droplets","lipid droplet","fat droplets","fat globules"] }
+        ],
+        features:"Uniformly electron-dense, rounded cytoplasmic inclusions with NO limiting membrane." },
+      { page:22, unit:"Cytology", prompt:"Identify the special stain and the cells/inclusions stained.", answer:"Sudan III stain showing fat cells stained orange",
+        criteria:[
+          { label:"Sudan III", weight:0.4, terms:["sudan iii","sudan 3","sudan"] },
+          { label:"fat cells / lipids", weight:0.6, terms:["fat cells","adipocytes","lipid","lipids","fat","fat droplets"] }
+        ],
+        features:"Special lipid stain (Sudan III) coloring intracellular fat/adipocytes bright orange." },
+      { page:23, unit:"Cytology", prompt:"Identify the microscopy type and the cytoplasmic inclusions shown.", answer:"TEM of glycogen granules",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"glycogen granules", weight:0.8, terms:["glycogen granules","glycogen","alpha glycogen"] }
+        ],
+        features:"Characteristic rosette-shaped (alpha-particle) electron-dense cytoplasmic granules." },
+      { page:24, unit:"Cytology", prompt:"Identify the microscopy type and the main organelle shown.", answer:"TEM of nucleus",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"nucleus", weight:0.8, terms:["nucleus"] }
+        ],
+        features:"Bounded by nuclear envelope, showing prominent nucleolus, euchromatin/nuclear matrix, peripheral heterochromatin, and chromatin islands." },
+      { page:25, unit:"Cytology", prompt:"Identify the microscopy type and the specific structures indicated by the arrows.", answer:"TEM of nuclear pores",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"nuclear pores", weight:0.8, terms:["nuclear pores","nuclear pore","nuclear pore complex"] }
+        ],
+        features:"Interruptions/gaps (nuclear pores) along the double nuclear envelope separating peripheral heterochromatin from cytoplasm." },
+
+      // --- EPITHELIAL TISSUE (12 slides: pages 30–41) ---
+      { page:30, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown.", answer:"Simple squamous epithelium",
+        criteria:[{ label:"simple squamous epithelium", weight:1, terms:["simple squamous epithelium","simple squamous","simple squamus"] }],
+        features:"Single layer of thin flat cells with flattened dark nuclei." },
+      { page:31, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown.", answer:"Simple cuboidal epithelium",
+        criteria:[{ label:"simple cuboidal epithelium", weight:1, terms:["simple cuboidal epithelium","simple cuboidal","simple cuboical"] }],
+        features:"Single layer of cube-shaped cells with central rounded nuclei lining tubular lumina." },
+      { page:32, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown.", answer:"Simple columnar epithelium",
+        criteria:[{ label:"simple columnar epithelium", weight:1, terms:["simple columnar epithelium","simple columnar"] }],
+        features:"Single layer of tall columnar cells with basally located oval nuclei." },
+      { page:33, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown (include cilia and special cells).", answer:"Pseudostratified columnar ciliated epithelium with goblet cells (respiratory epithelium)",
+        criteria:[
+          { label:"pseudostratified columnar", weight:0.7, terms:["pseudostratified columnar","pseudostratified","respiratory epithelium","psuedostratified"] },
+          { label:"ciliated", weight:0.15, terms:["ciliated","cilia"] },
+          { label:"goblet cells", weight:0.15, terms:["goblet cells","goblet cell","goblet"] }
+        ],
+        features:"All cells touch basement membrane with oval nuclei at different levels, apical cilia, and pale mucous goblet cells." },
+      { page:34, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown (specify keratinization).", answer:"Stratified squamous non-keratinized epithelium",
+        criteria:[
+          { label:"stratified squamous", weight:0.65, terms:["stratified squamous"] },
+          { label:"non-keratinized", weight:0.35, terms:["non-keratinized","non keratinized","nonkeratinized","un-keratinized"] }
+        ],
+        features:"Multiple layers: basal columnar, middle polyhedral (polygonal), superficial nucleated flat squamous cells; no keratin layer." },
+      { page:35, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown (specify keratinization).", answer:"Stratified squamous keratinized epithelium",
+        criteria:[
+          { label:"stratified squamous", weight:0.65, terms:["stratified squamous"] },
+          { label:"keratinized", weight:0.35, terms:["keratinized","keratin"] }
+        ],
+        features:"Multiple epithelial layers topped by a thick superficial acidophilic layer of non-nucleated keratin flakes." },
+      { page:36, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown (specify keratinization).", answer:"Stratified squamous keratinized epithelium",
+        criteria:[
+          { label:"stratified squamous", weight:0.65, terms:["stratified squamous"] },
+          { label:"keratinized", weight:0.35, terms:["keratinized","keratin"] }
+        ],
+        features:"Basal columnar, polyhedral, superficial squamous cells covered by prominent orange-pink non-nucleated keratin layer." },
+      { page:37, unit:"Epithelial Tissue", prompt:"Identify the exact type of covering epithelium shown.", answer:"Transitional epithelium (urothelium)",
+        criteria:[{ label:"transitional epithelium", weight:1, terms:["transitional epithelium","transitional","urothelium","uro-thelium"] }],
+        features:"Stratified lining with large dome-shaped (umbrella) superficial cells protruding into lumen, often bi-nucleated." },
+      { page:38, unit:"Epithelial Tissue", prompt:"Identify the type of glandular epithelium shown.", answer:"Glandular epithelium — Serous acini",
+        criteria:[{ label:"serous acini", weight:1, terms:["serous acini","serous acinus","serous gland","serous","parotid"] }],
+        features:"Darkly stained basophilic basal cytoplasm, round basal nuclei, narrow lumen, and apical pink secretory zymogen granules." },
+      { page:39, unit:"Epithelial Tissue", prompt:"Identify the type of secretory acini shown.", answer:"Serous acini",
+        criteria:[{ label:"serous acini", weight:1, terms:["serous acini","serous acinus","serous"] }],
+        features:"Pyramidal cells with rounded nuclei, purple basal cytoplasm, and bright pink apical secretory granules around a small lumen." },
+      { page:40, unit:"Epithelial Tissue", prompt:"Identify the type of glandular epithelium shown.", answer:"Glandular epithelium — Mucous acini",
+        criteria:[{ label:"mucous acini", weight:1, terms:["mucous acini","mucous acinus","mucous gland","mucous"] }],
+        features:"Large pale/foamy cytoplasm with flattened nuclei pushed strictly to the cell base and a wider lumen." },
+      { page:41, unit:"Epithelial Tissue", prompt:"Identify the special type of epithelium and location shown.", answer:"Neuro-epithelium (taste buds of tongue)",
+        criteria:[
+          { label:"neuro-epithelium / taste buds", weight:1, terms:["neuro-epithelium","neuroepithelium","neuro epithelium","taste buds","taste bud"] },
+          { label:"tongue", weight:0, bonus:true, terms:["tongue","taste pore"] }
+        ],
+        features:"Barrel-shaped taste buds embedded in stratified squamous epithelium opening via a surface taste pore." },
+
+      // --- CONNECTIVE TISSUE (13 slides: pages 43–55) ---
+      { page:43, unit:"Connective Tissue", prompt:"Identify the microscopy type and the connective tissue cell shown.", answer:"TEM of macrophage",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em","transmission electron"] },
+          { label:"macrophage", weight:0.8, terms:["macrophage","macrophages","histiocyte"] }
+        ],
+        features:"Indented eccentric nucleus with heterochromatin, surface pseudopodia, abundant lysosomes, phagosomes, and residual bodies." },
+      { page:44, unit:"Connective Tissue", prompt:"Identify the connective tissue cell shown in this electron micrograph.", answer:"Macrophage (TEM)",
+        criteria:[
+          { label:"TEM", weight:0.15, terms:["tem","em","transmission electron"] },
+          { label:"macrophage", weight:0.85, terms:["macrophage","macrophages","histiocyte"] }
+        ],
+        features:"Irregular cell contour with pseudopodia, indented heterochromatic nucleus, and numerous heterogeneous lysosomes/vacuoles." },
+      { page:45, unit:"Connective Tissue", prompt:"Identify the microscopy type and the connective tissue cell shown.", answer:"TEM of mast cell",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em","transmission electron"] },
+          { label:"mast cell", weight:0.8, terms:["mast cell","mast cells","mastocyte"] }
+        ],
+        features:"Central/oval nucleus surrounded by cytoplasm packed with numerous large, dense, membrane-bound granules." },
+      { page:46, unit:"Connective Tissue", prompt:"Identify the connective tissue cell and the special stain shown.", answer:"Mast cell stained with Toluidine Blue (metachromasia)",
+        criteria:[
+          { label:"mast cell", weight:0.6, terms:["mast cell","mast cells"] },
+          { label:"Toluidine Blue", weight:0.4, terms:["toluidine blue","toluidine","metachromasia","metachromatic"] }
+        ],
+        features:"Mast cell granules exhibit metachromasia, staining reddish-purple against pale blue background." },
+      { page:47, unit:"Connective Tissue", prompt:"Identify the connective tissue cell and the routine stain shown.", answer:"Mast cell (H&E stain showing basophilic granules)",
+        criteria:[
+          { label:"mast cell", weight:0.75, terms:["mast cell","mast cells"] },
+          { label:"H&E", weight:0.25, terms:["h and e","h&e","hematoxylin and eosin","basophilic"] }
+        ],
+        features:"Cells near a blood vessel stuffed with dark basophilic granules obscuring/surrounding the pale central nucleus." },
+      { page:48, unit:"Connective Tissue", prompt:"Identify the microscopy type and the specific type of adipocyte shown.", answer:"TEM of white (unilocular) adipocyte",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em","transmission electron"] },
+          { label:"white/unilocular adipocyte", weight:0.8, terms:["white adipocyte","unilocular adipocyte","uni-locular","white fat","adipocyte","signet ring"] }
+        ],
+        features:"Single huge lipid droplet pushing the flattened nucleus and thin rim of cytoplasm to the periphery (signet-ring appearance)." },
+      { page:49, unit:"Connective Tissue", prompt:"Identify the specific type of adipose connective tissue shown.", answer:"Brown (multilocular) adipose tissue",
+        criteria:[{ label:"brown/multilocular adipose", weight:1, terms:["brown adipose","brown fat","multilocular","multi-locular","brown adipocyte"] }],
+        features:"Polygonal cells containing numerous small lipid droplets (foamy multilocular cytoplasm) and central rounded nuclei." },
+      { page:50, unit:"Connective Tissue", prompt:"Identify the microscopy type and the connective tissue cell shown.", answer:"TEM of plasma cell",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em","transmission electron"] },
+          { label:"plasma cell", weight:0.8, terms:["plasma cell","plasma cells"] }
+        ],
+        features:"Eccentric clock-face (cart-wheel) heterochromatin nucleus and abundant parallel rough endoplasmic reticulum (rER)." },
+      { page:51, unit:"Connective Tissue", prompt:"Identify the connective tissue cell shown (note the pale perinuclear area).", answer:"Plasma cells (prominent negative Golgi image)",
+        criteria:[
+          { label:"plasma cell", weight:0.85, terms:["plasma cell","plasma cells"] },
+          { label:"negative Golgi image", weight:0.15, bonus:true, terms:["negative golgi","golgi image","golgi","clock face","cart wheel"] }
+        ],
+        features:"Basophilic cytoplasm, eccentric round nucleus, and a pale unstained perinuclear halo representing the negative Golgi image." },
+      { page:52, unit:"Connective Tissue", prompt:"Identify the connective tissue fibers and the stain shown.", answer:"Collagen fibers (H&E stain)",
+        criteria:[
+          { label:"collagen fibers", weight:0.7, terms:["collagen fibers","collagen fiber","collagen","collagen bundles"] },
+          { label:"H&E", weight:0.3, terms:["h and e","h&e","hematoxylin","acidophilic","pink"] }
+        ],
+        features:"Thick wavy bundles stained bright pink (acidophilic) with H&E." },
+      { page:53, unit:"Connective Tissue", prompt:"Identify the connective tissue fibers and the microscopy type.", answer:"SEM of collagen bundles",
+        criteria:[
+          { label:"SEM", weight:0.25, terms:["sem","scanning electron"] },
+          { label:"collagen bundles", weight:0.75, terms:["collagen","collagen bundles","collagen fibers","collagen fiber"] }
+        ],
+        features:"Thick, wavy, non-branching rope-like bundles of parallel collagen fibrils in 3D SEM." },
+      { page:54, unit:"Connective Tissue", prompt:"Identify the connective tissue fibers and the special stain shown.", answer:"Collagen fibers (Masson's trichrome stain)",
+        criteria:[
+          { label:"collagen fibers", weight:0.6, terms:["collagen fibers","collagen fiber","collagen"] },
+          { label:"Masson's trichrome", weight:0.4, terms:["masson","masson's trichrome","trichrome"] }
+        ],
+        features:"Collagen bundles stained bright green by Masson's trichrome." },
+      { page:55, unit:"Connective Tissue", prompt:"Identify the connective tissue fibers and the special stain shown.", answer:"Elastic fibers (Orcein stain)",
+        criteria:[
+          { label:"elastic fibers", weight:0.6, terms:["elastic fibers","elastic fiber","elastic","elastin"] },
+          { label:"Orcein stain", weight:0.4, terms:["orcein","brown"] }
+        ],
+        features:"Wavy branching/parallel elastic lamellae/fibers stained dark brown with orcein." },
+
+      // --- CARTILAGE (3 slides: pages 57–59) ---
+      { page:57, unit:"Cartilage", prompt:"Identify the exact type of cartilage shown.", answer:"Hyaline cartilage",
+        criteria:[{ label:"hyaline cartilage", weight:1, terms:["hyaline cartilage","hyaline"] }],
+        features:"Homogeneous basophilic/glassy matrix containing chondrocytes inside lacunae arranged singly or in cell nests (isogenous groups)." },
+      { page:58, unit:"Cartilage", prompt:"Identify the exact type of cartilage shown (note outer fibrous coverings).", answer:"Hyaline cartilage (with perichondrium)",
+        criteria:[
+          { label:"hyaline cartilage", weight:0.9, terms:["hyaline cartilage","hyaline"] },
+          { label:"perichondrium", weight:0.1, bonus:true, terms:["perichondrium"] }
+        ],
+        features:"Basophilic glassy matrix, chondrocytes in lacunae/cell nests, bordered on both sides by fibrous/cellular perichondrium." },
+      { page:59, unit:"Cartilage", prompt:"Identify the exact type of cartilage shown.", answer:"White fibrocartilage",
+        criteria:[{ label:"white fibrocartilage", weight:1, terms:["white fibrocartilage","fibrocartilage","fibro cartilage"] }],
+        features:"Rows of chondrocytes aligned strictly between thick pink parallel bundles of type I collagen; lacks perichondrium." },
+
+      // --- BONE (8 slides: pages 61–68) ---
+      { page:61, unit:"Bone", prompt:"Identify the microscopy type and exact type of bone tissue shown.", answer:"L/M of compact (lamellar) bone",
+        criteria:[
+          { label:"compact bone", weight:1, terms:["compact bone","lamellar bone","cortical bone"] },
+          { label:"osteon", weight:0, bonus:true, terms:["osteon","haversian"] }
+        ],
+        features:"Concentric osteons (Haversian systems) with central Haversian canals, osteocytes in lacunae, interstitial & outer circumferential lamellae." },
+      { page:62, unit:"Bone", prompt:"Identify the circled functional unit of compact bone.", answer:"Osteon (Haversian system)",
+        criteria:[{ label:"osteon / Haversian system", weight:1, terms:["osteon","haversian system","haversian"] }],
+        features:"Circular unit formed by concentric bone lamellae and osteocytes around a central Haversian canal." },
+      { page:63, unit:"Bone", prompt:"Identify the microscopy type and the bone tissue/units shown.", answer:"SEM of compact bone showing Haversian systems (osteons)",
+        criteria:[
+          { label:"SEM", weight:0.2, terms:["sem","scanning electron","em"] },
+          { label:"compact bone / osteons", weight:0.8, terms:["compact bone","osteon","osteons","haversian system","haversian systems"] }
+        ],
+        features:"Concentric lamellae surrounding dark central Haversian canals with rings of osteocyte lacunae." },
+      { page:64, unit:"Bone", prompt:"Identify the microscopy type and the specific bone cells shown.", answer:"EM of osteocytes",
+        criteria:[
+          { label:"EM/TEM", weight:0.2, terms:["em","tem","electron"] },
+          { label:"osteocytes", weight:0.8, terms:["osteocyte","osteocytes"] }
+        ],
+        features:"Mature bone cells housed inside lacunae extending thin cytoplasmic processes into canaliculi." },
+      { page:65, unit:"Bone", prompt:"Identify the specific bone cell and the depression it sits in.", answer:"Osteoclast inside Howship's lacuna",
+        criteria:[
+          { label:"osteoclast", weight:0.85, terms:["osteoclast","osteoclasts","ostyoclast"] },
+          { label:"Howship's lacuna", weight:0.15, bonus:true, terms:["howship's lacuna","howships lacuna","howship"] }
+        ],
+        features:"Resorbing bone cell residing inside a shallow excavated pit called Howship's lacuna." },
+      { page:66, unit:"Bone", prompt:"Identify the specific bone cell shown in this electron micrograph.", answer:"TEM of osteoclast",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em","electron"] },
+          { label:"osteoclast", weight:0.8, terms:["osteoclast","osteoclasts","ostyoclast"] }
+        ],
+        features:"Large multinucleated cell displaying sealing zones (SZ) and ruffled border (RB) facing the bone surface." },
+      { page:67, unit:"Bone", prompt:"Identify the exact type of bone tissue shown.", answer:"Spongy (cancellous / trabecular) bone",
+        criteria:[{ label:"spongy bone", weight:1, terms:["spongy bone","cancellous bone","trabecular bone","spongy","cancellous","trabecular"] }],
+        features:"Irregular branching pink bone trabeculae containing osteocytes enclosing wide cavities filled with bone marrow." },
+      { page:68, unit:"Bone", prompt:"Identify the exact type of bone tissue shown.", answer:"Spongy (cancellous / trabecular) bone",
+        criteria:[{ label:"spongy bone", weight:1, terms:["spongy bone","cancellous bone","trabecular bone","spongy","cancellous","trabecular"] }],
+        features:"Network of bone trabeculae enclosing large vascular marrow cavities, bordered externally by periosteum." },
+
+      // --- BLOOD (13 slides: pages 70–72 & 74–83) ---
+      { page:70, unit:"Blood", prompt:"Identify the blood cells shown in this light micrograph.", answer:"Blood smear showing erythrocytes (RBCs)",
+        criteria:[{ label:"RBCs / erythrocytes", weight:1, terms:["rbc","rbcs","red blood cell","red blood cells","erythrocyte","erythrocytes"] }],
+        features:"Non-nucleated biconcave pink discs with pale central area due to thinner center." },
+      { page:71, unit:"Blood", prompt:"Identify the microscopy type and the blood cells shown.", answer:"SEM of erythrocytes (RBCs)",
+        criteria:[
+          { label:"SEM", weight:0.2, terms:["sem","scanning electron"] },
+          { label:"RBCs / erythrocytes", weight:0.8, terms:["rbc","rbcs","red blood cell","red blood cells","erythrocyte","erythrocytes"] }
+        ],
+        features:"Characteristic 3D biconcave discoid shape maximizing surface area for gas exchange." },
+      { page:72, unit:"Blood", prompt:"Identify the microscopy type and the blood cells shown.", answer:"TEM of erythrocytes (RBCs)",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","transmission electron","em"] },
+          { label:"RBCs / erythrocytes", weight:0.8, terms:["rbc","rbcs","red blood cell","red blood cells","erythrocyte","erythrocytes"] }
+        ],
+        features:"Uniformly electron-dense, organelle-free dumbbell/biconcave profiles inside a capillary lumen." },
+      { page:74, unit:"Blood", prompt:"Identify the specific leukocyte shown in this blood film.", answer:"Neutrophil (L/M blood film)",
+        criteria:[{ label:"neutrophil", weight:1, terms:["neutrophil","neutrophils"] }],
+        features:"Single multi-segmented/multilobed dark purple nucleus (3–5 lobes) linked by thin chromatin strands." },
+      { page:75, unit:"Blood", prompt:"Identify the microscopy type and the specific leukocyte shown.", answer:"TEM of neutrophil",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"neutrophil", weight:0.8, terms:["neutrophil","neutrophils"] }
+        ],
+        features:"Multi-segmented nucleus with lobes joined by a thin chromatin thread and small cytoplasmic granules." },
+      { page:76, unit:"Blood", prompt:"Identify the specific leukocyte shown in this blood smear.", answer:"Eosinophil (L/M blood smear)",
+        criteria:[{ label:"eosinophil", weight:1, terms:["eosinophil","eosinophils"] }],
+        features:"Bi-lobed nucleus with abundant coarse reddish/acidophilic specific granules." },
+      { page:77, unit:"Blood", prompt:"Identify the microscopy type and the specific leukocyte shown.", answer:"TEM of eosinophil",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"eosinophil", weight:0.8, terms:["eosinophil","eosinophils"] }
+        ],
+        features:"Single bilobed nucleus plus oval specific granules containing characteristic dark crystalline core." },
+      { page:78, unit:"Blood", prompt:"Identify the specific leukocyte shown in this blood smear.", answer:"Basophil (L/M blood smear)",
+        criteria:[{ label:"basophil", weight:1, terms:["basophil","basophils"] }],
+        features:"S-shaped nucleus partially obscured by large, coarse, dark bluish/basophilic specific granules." },
+      { page:79, unit:"Blood", prompt:"Identify the microscopy type and the specific leukocyte shown.", answer:"TEM of basophil",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"basophil", weight:0.8, terms:["basophil","basophils"] }
+        ],
+        features:"S-shaped nucleus and large homogeneously electron-dense specific granules without crystalline cores." },
+      { page:80, unit:"Blood", prompt:"Identify the formed elements highlighted by the arrow in this blood smear.", answer:"Blood platelets (thrombocytes)",
+        criteria:[{ label:"platelets / thrombocytes", weight:1, terms:["platelets","platelet","blood platelets","platletes","thrombocyte","thrombocytes"] }],
+        features:"Tiny non-nucleated purple cytoplasmic fragments scattered among RBCs." },
+      { page:81, unit:"Blood", prompt:"Identify the microscopy type and the specific leukocyte shown.", answer:"TEM of lymphocyte",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"lymphocyte", weight:0.8, terms:["lymphocyte","lymphocytes"] }
+        ],
+        features:"Large spherical/rounded heterochromatic nucleus occupying most of the cell with a small rim of cytoplasm." },
+      { page:82, unit:"Blood", prompt:"Identify the specific leukocyte shown in this blood smear.", answer:"Monocyte (L/M blood smear)",
+        criteria:[{ label:"monocyte", weight:1, terms:["monocyte","monocytes"] }],
+        features:"Largest leukocyte with a large eccentric kidney-shaped or horse-shoe nucleus and agranular cytoplasm." },
+      { page:83, unit:"Blood", prompt:"Identify the microscopy type and the specific leukocyte shown.", answer:"TEM of monocyte",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"monocyte", weight:0.8, terms:["monocyte","monocytes"] }
+        ],
+        features:"Large eccentric kidney-shaped (horse-shoe) nucleus and abundant cytoplasm lacking specific granules." },
+
+      // --- MUSCULAR TISSUE (6 slides: pages 85–90) ---
+      { page:85, unit:"Muscular Tissue", prompt:"Identify the microscopy type and the exact contractile unit/muscle type shown.", answer:"TEM of sarcomere of skeletal muscle",
+        criteria:[
+          { label:"TEM", weight:0.2, terms:["tem","em"] },
+          { label:"sarcomere / skeletal muscle", weight:0.8, terms:["sarcomere","skeletal muscle","striated muscle"] }
+        ],
+        features:"Alternating dark A-bands, pale I-bands, central H-zone, M-line, and bounding dark Z-lines." },
+      { page:86, unit:"Muscular Tissue", prompt:"Identify the exact muscle tissue and plane of section shown.", answer:"Skeletal muscle (L/S)",
+        criteria:[
+          { label:"skeletal muscle", weight:0.7, terms:["skeletal muscle","skeletal"] },
+          { label:"L/S", weight:0.3, terms:["ls","longitudinal section","longitudinal"] }
+        ],
+        features:"Long parallel non-branching cylindrical fibers showing transverse striations, multiple flat peripheral nuclei, and endomysium." },
+      { page:87, unit:"Muscular Tissue", prompt:"Identify the exact muscle tissue and plane of section shown.", answer:"Skeletal muscle (L/S)",
+        criteria:[
+          { label:"skeletal muscle", weight:0.7, terms:["skeletal muscle","skeletal"] },
+          { label:"L/S", weight:0.3, terms:["ls","longitudinal section","longitudinal"] }
+        ],
+        features:"Multiple flat peripheral nuclei hugging parallel transversely striated skeletal muscle fibers." },
+      { page:88, unit:"Muscular Tissue", prompt:"Identify the exact muscle tissue and plane of section shown.", answer:"Skeletal muscle (T/S)",
+        criteria:[
+          { label:"skeletal muscle", weight:0.7, terms:["skeletal muscle","skeletal"] },
+          { label:"T/S", weight:0.3, terms:["ts","transverse section","cross section","transverse"] }
+        ],
+        features:"Polygonal cross-sections of muscle fibers packed with myofibrils, peripheral nuclei, and surrounding endomysium." },
+      { page:89, unit:"Muscular Tissue", prompt:"Identify the exact muscle tissue and plane of section shown.", answer:"Skeletal muscle (T/S)",
+        criteria:[
+          { label:"skeletal muscle", weight:0.7, terms:["skeletal muscle","skeletal"] },
+          { label:"T/S", weight:0.3, terms:["ts","transverse section","cross section","transverse"] }
+        ],
+        features:"Cross-sectional bundles surrounded by perimysium and endomysium with peripheral flat nuclei and blood vessels." },
+      { page:90, unit:"Muscular Tissue", prompt:"Identify the exact type of muscle tissue shown.", answer:"Cardiac muscle (L/M)",
+        criteria:[{ label:"cardiac muscle", weight:1, terms:["cardiac muscle","heart muscle","cardiac","myocardium"] }],
+        features:"Branching striated fibers with single central oval nuclei and prominent transverse intercalated discs." }
+    ];
+
+    /* =========================================================================
+       2. APPLICATION STATE
+    ========================================================================= */
+    const state = {
+      pdfDoc: null,
+      pdfPages: 0,
+      mode: "exam",            // "exam" | "practice"
+      fullExam: false,
+      selectedUnits: new Set(UNITS.map(u => u.key)),
+      seenPages: new Set(),
+      questions: [],
+      currentIndex: 0,
+      results: [],
+      secondsLeft: 180,
+      timerId: null,
+      qStartMs: 0,
+      examStartMs: 0,
+      locked: false,
+      maskMode: "redact",      // "redact" | "caption" | "raw"
+      captionPct: 16,
+      manualMasks: {},         // { pageNum: [{x,y,w,h}] } in normalized coords
+      drawingMask: false,
+      zoom: 1,
+      panX: 0,
+      panY: 0,
+      filterMissedOnly: false,
+      currentRenderToken: 0
+    };
+
+    /* =========================================================================
+       3. PDF.JS LOADING WITH ROBUST WORKER FALLBACK
+    ========================================================================= */
+    async function loadPdfDocument(file) {
+      const statusEl = document.getElementById("pdf-status");
+      const cdnErr = document.getElementById("cdn-error");
+      cdnErr.classList.add("hidden");
+
+      if (!window.pdfjsLib) {
+        cdnErr.textContent = "PDF.js library failed to load from Cloudflare CDN. Check your internet connection and reload the page.";
+        cdnErr.classList.remove("hidden");
+        return;
+      }
+
+      statusEl.className = "status-banner";
+      statusEl.textContent = "Reading PDF locally in browser memory...";
+      statusEl.classList.remove("hidden");
+
+      const data = await file.arrayBuffer();
+      const workerUrl = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+      try {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+        const task = window.pdfjsLib.getDocument({ data: data.slice(0) });
+        state.pdfDoc = await task.promise;
+      } catch (workerErr) {
+        // Automatic fallback for sandboxed iframes or cross-origin worker restrictions
+        try {
+          const fallbackTask = window.pdfjsLib.getDocument({ data: data.slice(0), disableWorker: true });
+          state.pdfDoc = await fallbackTask.promise;
+        } catch (fatalErr) {
+          state.pdfDoc = null;
+          statusEl.className = "status-banner err";
+          statusEl.textContent = "Failed to parse PDF file. Ensure it is a valid, unencrypted PDF.";
+          document.getElementById("btn-start").disabled = true;
+          return;
+        }
+      }
+
+      state.pdfPages = state.pdfDoc.numPages;
+      const validSlides = SLIDES.filter(s => s.page <= state.pdfPages);
+      if (state.pdfPages === 91) {
+        statusEl.className = "status-banner ok";
+        statusEl.textContent = `PDF Loaded: 91 pages verified • ${validSlides.length} practical exam slides mapped`;
+      } else {
+        statusEl.className = "status-banner warn";
+        statusEl.textContent = `PDF Loaded: ${state.pdfPages} pages (expected 91) • ${validSlides.length} valid mapped slides available.`;
+      }
+      updateStartControls();
+    }
+
+    /* =========================================================================
+       4. REAL PDF PAGE RENDERER WITH AUTO-REDACTION & MANUAL MASKS
+    ========================================================================= */
+    async function renderPdfSlideToCanvas(pageNum, canvas, options = {}) {
+      const { maskMode = "raw", captionPct = 16, manualBoxes = [], maxScale = 2.4 } = options;
+      if (!state.pdfDoc || pageNum > state.pdfPages) return;
+
+      const page = await state.pdfDoc.getPage(pageNum);
+      const baseVp = page.getViewport({ scale: 1 });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const targetScale = Math.min(maxScale, Math.max(1.5, dpr * 1.6));
+      const vp = page.getViewport({ scale: targetScale });
+
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+
+      // Bottom caption bar mask (used in "redact" and "caption" modes)
+      if ((maskMode === "redact" || maskMode === "caption") && captionPct > 0) {
+        const maskH = (canvas.height * captionPct) / 100;
+        ctx.fillStyle = "#0F172A";
+        ctx.fillRect(0, canvas.height - maskH, canvas.width, maskH);
+      }
+
+      // Automatic vector text redaction (uses PDF.js textContent + Util.transform)
+      if (maskMode === "redact") {
+        try {
+          const textContent = await page.getTextContent();
+          ctx.fillStyle = "#0F172A";
+          const pad = 5 * (targetScale / 1.5);
+          for (const item of textContent.items) {
+            if (!item.str || !item.str.trim()) continue;
+            const tx = window.pdfjsLib.Util.transform(vp.transform, item.transform);
+            const fontH = Math.hypot(tx[2], tx[3]) || (item.height * targetScale) || 12;
+            const w = Math.max(10, item.width * targetScale);
+            const x = tx[4] - pad;
+            const y = tx[5] - fontH - pad * 0.6;
+            const bw = w + pad * 2;
+            const bh = fontH + pad * 1.4;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(x, y, bw, bh, 4);
+            else ctx.rect(x, y, bw, bh);
+            ctx.fill();
+          }
+        } catch (e) { /* keep caption mask even if text layer unavailable */ }
+      }
+
+      // User-drawn manual censor boxes
+      if (maskMode !== "raw" && manualBoxes.length) {
+        ctx.fillStyle = "#0F172A";
+        for (const b of manualBoxes) {
+          ctx.fillRect(b.x * canvas.width, b.y * canvas.height, b.w * canvas.width, b.h * canvas.height);
+        }
+      }
+    }
+
+    async function refreshActiveSlide() {
+      const slide = state.questions[state.currentIndex];
+      if (!slide) return;
+      const token = ++state.currentRenderToken;
+      const canvas = document.getElementById("slide-canvas");
+      await renderPdfSlideToCanvas(slide.page, canvas, {
+        maskMode: state.locked && state.mode === "practice" ? "raw" : state.maskMode,
+        captionPct: state.captionPct,
+        manualBoxes: state.manualMasks[slide.page] || []
+      });
+      if (token !== state.currentRenderToken) return;
+      document.getElementById("viewer-page-info").textContent = `PDF Page ${slide.page} / ${state.pdfPages}`;
+      applyTransform();
+    }
+
+    function applyTransform() {
+      const inner = document.getElementById("viewport-inner");
+      inner.style.transform = `translate(${state.panX}px, ${state.panY}px) scale(${state.zoom})`;
+      document.getElementById("zoom-label").textContent = `${Math.round(state.zoom * 100)}%`;
+    }
+
+    /* =========================================================================
+       5. TYPO-TOLERANT DAMERAU-LEVENSHTEIN GRADING ENGINE
+    ========================================================================= */
+    function normalizeStr(s) {
+      return (s || "")
+        .toLowerCase()
+        .replace(/h&e/g, "h and e")
+        .replace(/t\/s/g, "ts")
+        .replace(/l\/s/g, "ls")
+        .replace(/1ry/g, "primary")
+        .replace(/2ry/g, "secondary")
+        .replace(/[.,;:()\[\]{}"'?!\-_/]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function damerauLevenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function maxDist(len) {
+      if (len <= 3) return 0;
+      if (len <= 6) return 1;
+      if (len <= 11) return 2;
+      return 3;
+    }
+
+    function matchesTerm(normInput, term, corrections) {
+      const normTerm = normalizeStr(term);
+      if (!normTerm) return false;
+      if (normInput.includes(normTerm)) return true;
+
+      const inTokens = normInput.split(" ").filter(Boolean);
+      const tTokens = normTerm.split(" ").filter(Boolean);
+
+      if (tTokens.length === 1) {
+        const target = tTokens[0];
+        if (target.length <= 3) return inTokens.includes(target);
+        for (const tok of inTokens) {
+          if (tok.length <= 2) continue;
+          if (damerauLevenshtein(tok, target) <= maxDist(target.length)) {
+            if (tok !== target) corrections.set(tok, target);
+            return true;
+          }
+        }
+        return false;
+      }
+
+      let hitCount = 0;
+      for (const target of tTokens) {
+        if (inTokens.includes(target)) { hitCount++; continue; }
+        if (target.length >= 4) {
+          let found = false;
+          for (const tok of inTokens) {
+            if (damerauLevenshtein(tok, target) <= maxDist(target.length)) {
+              if (tok !== target) corrections.set(tok, target);
+              found = true;
+              break;
+            }
+          }
+          if (found) hitCount++;
+        }
+      }
+      return hitCount === tTokens.length;
+    }
+
+    function gradeAnswer(slide, rawText) {
+      const norm = normalizeStr(rawText);
+      if (!norm) {
+        return {
+          score: 0,
+          band: "incorrect",
+          matched: [],
+          missed: slide.criteria.filter(c => !c.bonus).map(c => c.label),
+          corrections: []
+        };
+      }
+
+      const corrections = new Map();
+      const matched = [];
+      const missed = [];
+      let totalW = 0, earnedW = 0;
+
+      for (const c of slide.criteria) {
+        const ok = c.terms.some(t => matchesTerm(norm, t, corrections));
+        if (!c.bonus) {
+          totalW += c.weight;
+          if (ok) { earnedW += c.weight; matched.push(c.label); }
+          else missed.push(c.label);
+        } else if (ok) {
+          matched.push(c.label);
+        }
+      }
+
+      const score = totalW > 0 ? Math.min(1, earnedW / totalW) : 0;
+      const band = score >= 0.80 ? "correct" : score >= 0.40 ? "partial" : "incorrect";
+      return {
+        score: Number(score.toFixed(2)),
+        band,
+        matched,
+        missed,
+        corrections: Array.from(corrections.entries()).map(([typed, fixed]) => ({ typed, fixed }))
+      };
+    }
+
+    /* =========================================================================
+       6. START SCREEN, EXAM FLOW, TIMER & RESULTS
+    ========================================================================= */
+    function renderUnitGrid() {
+      const grid = document.getElementById("unit-grid");
+      grid.innerHTML = UNITS.map(u => {
+        const checked = state.selectedUnits.has(u.key) ? "checked" : "";
+        return `<label class="unit-check">
+          <span style="display:flex;align-items:center;gap:6px;">
+            <input type="checkbox" data-unit="${u.key}" ${checked} />
+            <span>${u.key}</span>
+          </span>
+          <span class="mono" style="color:var(--text-muted);">${u.count}</span>
+        </label>`;
+      }).join("");
+
+      grid.querySelectorAll("input[type='checkbox']").forEach(cb => {
+        cb.addEventListener("change", () => {
+          const u = cb.dataset.unit;
+          if (cb.checked) state.selectedUnits.add(u);
+          else state.selectedUnits.delete(u);
+          updateStartControls();
+        });
+      });
+    }
+
+    function getAllValidSlides() {
+      return SLIDES.filter(s => s.page <= (state.pdfPages || 91));
+    }
+
+    function shuffleSlides(list) {
+      const arr = [...list];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function getFilteredSlides() {
+      const maxP = state.pdfPages || 91;
+      return SLIDES.filter(s => state.selectedUnits.has(s.unit) && s.page <= maxP);
+    }
+
+    function updateStartControls() {
+      const avail = getFilteredSlides();
+      const allValid = getAllValidSlides();
+      const targetCount = Math.min(15, avail.length);
+      document.getElementById("selected-count-text").textContent = avail.length;
+      const btn = document.getElementById("btn-start");
+      btn.textContent = `Start Exam (${targetCount} Random Slides)`;
+      btn.disabled = !state.pdfDoc || avail.length === 0;
+      const btnFull = document.getElementById("btn-start-full");
+      btnFull.textContent = `Start Full PDF Exam (All ${allValid.length} Slides)`;
+      btnFull.disabled = !state.pdfDoc || allValid.length === 0;
+      const poolText = state.pdfDoc
+        ? `Pool progress: ${state.seenPages.size} / ${allValid.length} slides tested`
+        : "Load practical revision histo.pdf to enable the exam.";
+      document.getElementById("pool-info").textContent = poolText;
+    }
+
+    function pickRandomSlides() {
+      const avail = getFilteredSlides();
+      let unseen = avail.filter(s => !state.seenPages.has(s.page));
+      if (unseen.length < Math.min(15, avail.length)) {
+        avail.forEach(s => state.seenPages.delete(s.page));
+        unseen = [...avail];
+      }
+      return shuffleSlides(unseen).slice(0, Math.min(15, unseen.length));
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    }
+
+    function startExam(isFull = false) {
+      if (!state.pdfDoc) return;
+      const fullMode = isFull === true;
+      state.fullExam = fullMode;
+      state.questions = fullMode ? shuffleSlides(getAllValidSlides()) : pickRandomSlides();
+      if (!state.questions.length) return;
+      state.currentIndex = 0;
+      state.results = [];
+      state.examStartMs = Date.now();
+      state.filterMissedOnly = false;
+      document.getElementById("screen-start").classList.add("hidden");
+      document.getElementById("screen-results").classList.add("hidden");
+      document.getElementById("screen-exam").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      clearInterval(state.timerId);
+      const q = state.questions[state.currentIndex];
+      state.locked = false;
+      state.secondsLeft = 180;
+      state.qStartMs = Date.now();
+      state.zoom = 1; state.panX = 0; state.panY = 0;
+
+      document.getElementById("q-progress").textContent = `Question ${state.currentIndex + 1} / ${state.questions.length}`;
+      document.getElementById("q-unit-badge").textContent = q.unit;
+      document.getElementById("q-prompt").textContent = q.prompt;
+      document.getElementById("pool-badge").textContent = `Pool: ${state.seenPages.size} / ${SLIDES.length} tested`;
+      document.getElementById("btn-submit").textContent =
+        state.currentIndex === state.questions.length - 1 ? "Finish Exam" : "Submit & Next";
+
+      document.getElementById("submit-row").classList.remove("hidden");
+      document.getElementById("practice-feedback").classList.add("hidden");
+      document.getElementById("btn-next").classList.add("hidden");
+
+      const inp = document.getElementById("answer-input");
+      inp.value = "";
+      inp.disabled = false;
+      setTimeout(() => inp.focus(), 40);
+
+      updateTimerUI();
+      refreshActiveSlide();
+
+      state.timerId = setInterval(() => {
+        state.secondsLeft--;
+        updateTimerUI();
+        if (state.secondsLeft <= 0) {
+          clearInterval(state.timerId);
+          submitCurrent(true);
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const s = state.secondsLeft;
+      const digits = document.getElementById("timer-digits");
+      const bar = document.getElementById("timer-bar");
+      digits.textContent = formatTime(s);
+      bar.style.width = `${(s / 180) * 100}%`;
+      digits.classList.remove("warn", "danger");
+      if (s <= 15) { digits.classList.add("danger"); bar.style.backgroundColor = "var(--err)"; }
+      else if (s <= 45) { digits.classList.add("warn"); bar.style.backgroundColor = "var(--warn)"; }
+      else { bar.style.backgroundColor = "var(--accent-dark)"; }
+    }
+
+    function submitCurrent(timedOut = false, skipped = false) {
+      if (state.locked) return;
+      state.locked = true;
+      clearInterval(state.timerId);
+
+      const q = state.questions[state.currentIndex];
+      const inp = document.getElementById("answer-input");
+      inp.disabled = true;
+      const raw = skipped ? "" : inp.value.trim();
+      const timeUsed = Math.round((Date.now() - state.qStartMs) / 1000);
+
+      state.seenPages.add(q.page);
+      const grade = gradeAnswer(q, raw);
+      state.results.push({ slide: q, raw, timeUsed, timedOut, grade, overridden: false });
+
+      if (state.mode === "practice" && !timedOut) {
+        // Reveal unmasked real slide immediately in Practice Mode
+        refreshActiveSlide();
+        const fb = document.getElementById("practice-feedback");
+        fb.className = `feedback-box ${grade.band}`;
+        const pills = [
+          ...grade.matched.map(m => `<span class="badge badge-ok">✓ ${m}</span>`),
+          ...grade.missed.map(m => `<span class="badge badge-err">✗ ${m}</span>`)
+        ].join(" ");
+        fb.innerHTML = `<div style="font-weight:700;margin-bottom:4px;">${grade.band.toUpperCase()} (${Math.round(grade.score * 100)}%)</div>
+          <div><strong>Model Answer:</strong> ${q.answer}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${q.features}</div>
+          <div class="pill-row">${pills}</div>`;
+        fb.classList.remove("hidden");
+        document.getElementById("submit-row").classList.add("hidden");
+        const nxt = document.getElementById("btn-next");
+        nxt.textContent = state.currentIndex === state.questions.length - 1 ? "View Results Report" : "Next Question";
+        nxt.classList.remove("hidden");
+      } else {
+        advance();
+      }
+    }
+
+    function advance() {
+      if (state.currentIndex + 1 < state.questions.length) {
+        state.currentIndex++;
+        loadQuestion();
+      } else {
+        showResults();
+      }
+    }
+
+    function computeAndRenderSummary() {
+      const total = state.results.length || 1;
+      const sum = state.results.reduce((a, r) => a + r.grade.score, 0);
+      const pct = Math.round((sum / total) * 100);
+      const grade = pct >= 85 ? "Distinction (A)" : pct >= 75 ? "Very Good (B)" : pct >= 60 ? "Good (C)" : pct >= 50 ? "Pass (D)" : "Needs Review (F)";
+      const totalTime = Math.round((Date.now() - state.examStartMs) / 1000);
+      const avgTime = Math.round(state.results.reduce((a, r) => a + r.timeUsed, 0) / total);
+      const typos = state.results.reduce((a, r) => a + r.grade.corrections.length, 0);
+
+      document.getElementById("res-score").textContent = `${Number(sum.toFixed(1))} / ${state.results.length}`;
+      document.getElementById("res-pct").textContent = `${pct}%`;
+      document.getElementById("res-grade").textContent = grade;
+      document.getElementById("stat-correct").textContent = state.results.filter(r => r.grade.band === "correct").length;
+      document.getElementById("stat-partial").textContent = state.results.filter(r => r.grade.band === "partial").length;
+      document.getElementById("stat-incorrect").textContent = state.results.filter(r => r.grade.band === "incorrect").length;
+      document.getElementById("stat-time").textContent = formatTime(totalTime);
+      document.getElementById("stat-avg").textContent = formatTime(avgTime);
+      document.getElementById("stat-typos").textContent = typos;
+    }
+
+    function showResults() {
+      clearInterval(state.timerId);
+      document.getElementById("screen-exam").classList.add("hidden");
+      document.getElementById("screen-results").classList.remove("hidden");
+      document.getElementById("btn-retake").textContent = state.fullExam
+        ? `Retake Full PDF Exam (${getAllValidSlides().length} Slides)`
+        : "Retake Exam (15 New Slides)";
+      computeAndRenderSummary();
+      renderReviewCards();
+      updateStartControls();
+    }
+
+    function renderReviewCards() {
+      const list = document.getElementById("review-list");
+      const items = state.results.map((r, i) => ({ r, i })).filter(({ r }) => !state.filterMissedOnly || r.grade.band !== "correct");
+
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="text-align:center;color:var(--text-muted);">No missed questions to display.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.map(({ r, i }) => {
+        const badgeCls = r.grade.band === "correct" ? "badge-ok" : r.grade.band === "partial" ? "badge-warn" : "badge-err";
+        const typoHtml = r.grade.corrections.length
+          ? `<div class="pill-row">${r.grade.corrections.map(c => `<span class="badge badge-warn">Typo: ${c.typed} → ${c.fixed}</span>`).join("")}</div>`
+          : "";
+        const criteriaHtml = [
+          ...r.grade.matched.map(m => `<span class="badge badge-ok">✓ ${m}</span>`),
+          ...r.grade.missed.map(m => `<span class="badge badge-err">✗ ${m}</span>`)
+        ].join("");
+        const overrideBtn = r.grade.band !== "correct"
+          ? `<button class="btn-sm no-print" data-override="${i}" type="button">Mark Correct (Override)</button>`
+          : "";
+
+        return `<article class="review-card">
+          <div class="review-thumb" data-lightbox-page="${r.slide.page}" data-lightbox-title="PDF p.${r.slide.page} — ${r.slide.answer}">
+            <canvas data-page="${r.slide.page}"></canvas>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <span class="badge mono">Q${i + 1}</span>
+                <span class="badge mono">PDF p.${r.slide.page}</span>
+                <span class="badge">${r.slide.unit}</span>
+                <span class="badge mono">${formatTime(r.timeUsed)}</span>
+                ${r.timedOut ? '<span class="badge badge-err">Timed Out</span>' : ''}
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${badgeCls}">${r.grade.band.toUpperCase()} (${r.grade.score} / 1)</span>
+                ${overrideBtn}
+              </div>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:4px;">${r.slide.prompt}</div>
+            <div style="font-size:13px;margin-bottom:3px;"><strong>Your Answer:</strong> ${r.raw || "<em>Unanswered</em>"}</div>
+            <div style="font-size:13px;color:var(--accent-dark);margin-bottom:4px;"><strong>Model Answer:</strong> ${r.slide.answer}</div>
+            <div style="font-size:12.5px;color:var(--text-muted);">${r.slide.features}</div>
+            <div class="pill-row">${criteriaHtml}</div>
+            ${typoHtml}
+          </div>
+        </article>`;
+      }).join("");
+
+      // Render real unmasked PDF pages for every review card
+      list.querySelectorAll("canvas[data-page]").forEach(cv => {
+        renderPdfSlideToCanvas(Number(cv.dataset.page), cv, { maskMode: "raw", maxScale: 1.5 });
+      });
+
+      list.querySelectorAll("[data-override]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.dataset.override);
+          state.results[idx].grade.score = 1;
+          state.results[idx].grade.band = "correct";
+          state.results[idx].overridden = true;
+          computeAndRenderSummary();
+          renderReviewCards();
+        });
+      });
+
+      list.querySelectorAll("[data-lightbox-page]").forEach(el => {
+        el.addEventListener("click", () => openLightbox(Number(el.dataset.lightboxPage), el.dataset.lightboxTitle));
+      });
+    }
+
+    async function openLightbox(pageNum, title) {
+      document.getElementById("lightbox-title").textContent = title;
+      document.getElementById("lightbox").classList.remove("hidden");
+      await renderPdfSlideToCanvas(pageNum, document.getElementById("lightbox-canvas"), { maskMode: "raw", maxScale: 2.4 });
+    }
+
+    /* =========================================================================
+       7. EVENT WIRING
+    ========================================================================= */
+    renderUnitGrid();
+    updateStartControls();
+
+    document.getElementById("btn-dark-mode").addEventListener("click", () => {
+      document.body.classList.toggle("dark-lab");
+    });
+
+    const pdfInput = document.getElementById("pdf-input");
+    const dropzone = document.getElementById("dropzone");
+    pdfInput.addEventListener("change", e => { if (e.target.files[0]) loadPdfDocument(e.target.files[0]); });
+    dropzone.addEventListener("dragover", e => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", e => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) loadPdfDocument(e.dataTransfer.files[0]);
+    });
+
+    document.querySelectorAll("#mode-toggle button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mode-toggle button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+      });
+    });
+
+    document.getElementById("btn-select-all-units").addEventListener("click", () => {
+      UNITS.forEach(u => state.selectedUnits.add(u.key));
+      renderUnitGrid();
+      updateStartControls();
+    });
+    document.getElementById("btn-clear-units").addEventListener("click", () => {
+      state.selectedUnits.clear();
+      renderUnitGrid();
+      updateStartControls();
+    });
+
+    document.getElementById("btn-start").addEventListener("click", () => startExam(false));
+    document.getElementById("btn-start-full").addEventListener("click", () => startExam(true));
+    document.getElementById("btn-submit").addEventListener("click", () => submitCurrent(false, false));
+    document.getElementById("btn-skip").addEventListener("click", () => submitCurrent(false, true));
+    document.getElementById("btn-next").addEventListener("click", advance);
+    document.getElementById("btn-end-exam").addEventListener("click", showResults);
+
+    document.getElementById("answer-input").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        if (!state.locked) submitCurrent(false, false);
+        else advance();
+      }
+    });
+
+    // Masking toolbar
+    document.querySelectorAll("#mask-mode-group button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mask-mode-group button").forEach(b => b.classList.remove("btn-active"));
+        btn.classList.add("btn-active");
+        state.maskMode = btn.dataset.mask;
+        refreshActiveSlide();
+      });
+    });
+    document.getElementById("caption-slider").addEventListener("input", e => {
+      state.captionPct = Number(e.target.value);
+      document.getElementById("caption-val").textContent = `${state.captionPct}%`;
+      refreshActiveSlide();
+    });
+
+    // Zoom & Pan + Manual Mask Box drawing
+    const viewport = document.getElementById("viewport");
+    const drawPreview = document.getElementById("draw-preview");
+    document.getElementById("btn-zoom-in").addEventListener("click", () => { state.zoom = Math.min(4, state.zoom + 0.35); applyTransform(); });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => { state.zoom = Math.max(0.75, state.zoom - 0.35); applyTransform(); });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => { state.zoom = 1; state.panX = 0; state.panY = 0; applyTransform(); });
+
+    viewport.addEventListener("wheel", e => {
+      e.preventDefault();
+      state.zoom = Math.max(0.75, Math.min(4, state.zoom + (e.deltaY < 0 ? 0.18 : -0.18)));
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("btn-manual-mask").addEventListener("click", e => {
+      state.drawingMask = !state.drawingMask;
+      e.currentTarget.classList.toggle("btn-active", state.drawingMask);
+      viewport.classList.toggle("drawing", state.drawingMask);
+    });
+    document.getElementById("btn-clear-masks").addEventListener("click", () => {
+      const q = state.questions[state.currentIndex];
+      if (q) state.manualMasks[q.page] = [];
+      refreshActiveSlide();
+    });
+
+    let drag = null;
+    viewport.addEventListener("pointerdown", e => {
+      if (state.drawingMask) {
+        const cv = document.getElementById("slide-canvas").getBoundingClientRect();
+        drag = { mode: "draw", sx: e.clientX, sy: e.clientY, cv };
+        drawPreview.classList.remove("hidden");
+      } else {
+        drag = { mode: "pan", sx: e.clientX, sy: e.clientY, px: state.panX, py: state.panY };
+        viewport.classList.add("grabbing");
+      }
+    });
+    window.addEventListener("pointermove", e => {
+      if (!drag) return;
+      if (drag.mode === "pan") {
+        state.panX = drag.px + (e.clientX - drag.sx);
+        state.panY = drag.py + (e.clientY - drag.sy);
+        applyTransform();
+      } else {
+        const vr = viewport.getBoundingClientRect();
+        const x1 = Math.min(drag.sx, e.clientX) - vr.left;
+        const y1 = Math.min(drag.sy, e.clientY) - vr.top;
+        drawPreview.style.left = `${x1}px`;
+        drawPreview.style.top = `${y1}px`;
+        drawPreview.style.width = `${Math.abs(e.clientX - drag.sx)}px`;
+        drawPreview.style.height = `${Math.abs(e.clientY - drag.sy)}px`;
+      }
+    });
+    window.addEventListener("pointerup", e => {
+      if (!drag) return;
+      if (drag.mode === "draw") {
+        drawPreview.classList.add("hidden");
+        const cv = drag.cv;
+        const x1 = (Math.min(drag.sx, e.clientX) - cv.left) / cv.width;
+        const y1 = (Math.min(drag.sy, e.clientY) - cv.top) / cv.height;
+        const w = Math.abs(e.clientX - drag.sx) / cv.width;
+        const h = Math.abs(e.clientY - drag.sy) / cv.height;
+        const q = state.questions[state.currentIndex];
+        if (q && w > 0.015 && h > 0.015) {
+          state.manualMasks[q.page] = state.manualMasks[q.page] || [];
+          state.manualMasks[q.page].push({ x: Math.max(0, x1), y: Math.max(0, y1), w, h });
+          refreshActiveSlide();
+        }
+      }
+      drag = null;
+      viewport.classList.remove("grabbing");
+    });
+
+    // Results actions
+    document.getElementById("btn-retake").addEventListener("click", () => startExam(state.fullExam));
+    document.getElementById("btn-filter-missed").addEventListener("click", e => {
+      state.filterMissedOnly = !state.filterMissedOnly;
+      e.currentTarget.classList.toggle("btn-active", state.filterMissedOnly);
+      renderReviewCards();
+    });
+    document.getElementById("btn-print").addEventListener("click", () => window.print());
+    document.getElementById("btn-home").addEventListener("click", () => {
+      document.getElementById("screen-results").classList.add("hidden");
+      document.getElementById("screen-start").classList.remove("hidden");
+      updateStartControls();
+    });
+    document.getElementById("btn-close-lightbox").addEventListener("click", () => document.getElementById("lightbox").classList.add("hidden"));
+    window.addEventListener("keydown", e => {
+      if (e.key === "Escape") document.getElementById("lightbox").classList.add("hidden");
+    });
+  </script>
+</body>
+</html>
